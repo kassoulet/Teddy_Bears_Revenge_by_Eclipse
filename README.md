@@ -69,7 +69,7 @@ libopenmpt goes to the next row when it is sent to a time, so after a jump the m
 
 Measured with `node tools/musictest.mjs` (headless, muted): the samples the player really puts out are recorded in the page, found again in an uninterrupted rendering of the module, and compared with the picture's time at every refresh; one run each. It fails on the old player (`WEB=DIR` serves another copy). The pictures at the 9 jump times are the same as before (`--pictures`). Not checked: the delay of the sound card and the screen, 44.1 kHz, Chrome, the sound by ear.
 
-The figures compare the music with the time the player wants a picture for. After a jump the state machine is run up to that picture (up to 12 ms of work per refresh), and until it has caught up the picture shown is older; that is as before and was not measured. New pictures per second in Firefox at 60 refreshes per second: 59.6 before, 59.9 now. The table is one run; earlier ones the same day, with other programs running, had a largest value of +3.5 and +6.0 and +5.6 ms.
+The figures compare the music with the time the player wants a picture for. After a jump the state machine is run up to that picture (up to 12 ms of work per refresh), and until it has caught up the picture shown is older; that is as before and was not measured. New pictures per second in Firefox at 60 refreshes per second: 59.6 before, 59.9 now. The table is one run; earlier ones the same day, with other programs running, had a largest value of +6.6 and +6.0 and +5.6 ms.
 
 ## Layout
 
