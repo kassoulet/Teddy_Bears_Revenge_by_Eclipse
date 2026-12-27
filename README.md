@@ -1,5 +1,16 @@
 # Teddybear's Revenge - JavaScript rework
 
+<!-- screenshots -->
+<p align="center">
+<a href="https://kassoulet.github.io/Teddy_Bears_Revenge_by_Eclipse/"><img src="figures/screenshots/1.webp" width="24%" alt="Screenshot 1"></a>
+<a href="https://kassoulet.github.io/Teddy_Bears_Revenge_by_Eclipse/"><img src="figures/screenshots/2.webp" width="24%" alt="Screenshot 2"></a>
+<a href="https://kassoulet.github.io/Teddy_Bears_Revenge_by_Eclipse/"><img src="figures/screenshots/3.webp" width="24%" alt="Screenshot 3"></a>
+<a href="https://kassoulet.github.io/Teddy_Bears_Revenge_by_Eclipse/"><img src="figures/screenshots/4.webp" width="24%" alt="Screenshot 4"></a>
+</p>
+
+Pictures of the web port. [Play it in the browser](https://kassoulet.github.io/Teddy_Bears_Revenge_by_Eclipse/).
+<!-- /screenshots -->
+
 A browser port of **Teddybear's Revenge** (Eclipse, Saturne Party 1996; PC 320x200 VGA demo). Music and font by Rez, graphics by Zany Bird.
 The 30th-anniversary source release is by Light Show. This port was made by reading that assembly effect by effect and rewriting each algorithm in JavaScript. The executable was not reverse-engineered.
 
