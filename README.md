@@ -56,6 +56,21 @@ What is **not** exact, honestly:
 - **CRT filter** is an optional addition (not in the original).
 - Assets and sample data (`web/assets`) come from the release's data directory; the data tables that the asm only has as assembled `.data` blobs (3D meshes, palettes, wobble tables, scroller texts) are exported from the oracle's memory image by `tools/export_assets.py`. They are data, not code.
 
+## Music and picture
+
+libopenmpt goes to the next row when it is sent to a time, so after a jump the music was ahead of the picture by up to a row, and the player only corrected more than 250 ms. Now the picture's time comes from the audio clock without its steps (`web/playclock.js`), and the module starts at the picture's time to the sample (`setPosAt`, added to `web/vendor/chiptune3.worklet.js`).
+
+| music minus picture, ms (Firefox, 48 kHz, 2026-12-27) | before | now |
+|---|---|---|
+| played from the start | -90.5 | +5.9 |
+| after 9 jumps | -2.5 to +33.6 | +0.2 to +2.8 |
+| after a pause | +13.1 | +1.9 |
+| after 20 s of playing | +10.2 | +1.9 |
+
+Measured with `node tools/musictest.mjs` (headless, muted): the samples the player really puts out are recorded in the page, found again in an uninterrupted rendering of the module, and compared with the picture's time at every refresh; one run each. It fails on the old player (`WEB=DIR` serves another copy). The pictures at the 9 jump times are the same as before (`--pictures`). Not checked: the delay of the sound card and the screen, 44.1 kHz, Chrome, the sound by ear.
+
+The figures compare the music with the time the player wants a picture for. After a jump the state machine is run up to that picture (up to 12 ms of work per refresh), and until it has caught up the picture shown is older; that is as before and was not measured. New pictures per second in Firefox at 60 refreshes per second: 59.6 before, 59.9 now. The table is one run; earlier ones the same day, with other programs running, had a largest value of +3.5 and +6.0 and +5.6 ms.
+
 ## Layout
 
 ```
@@ -71,6 +86,7 @@ Refresh assets from the oracle: `DUMPF=5 python3 re/oracle.py 6 /some/scratch/di
 ## Tests
 
 - `node tools/difftest.mjs` : frame-by-frame diff against the golden frames (0 differing).
+- `node tools/musictest.mjs` : headless Firefox, music against picture.
 - `node tools/uitest.mjs` : headless Chrome UI test (play gating, play/pause, seek by slider/API/buttons/keys, every effect renders, backward seek determinism, CRT toggle, no page exceptions).
 
 ## Credits

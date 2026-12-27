@@ -2,12 +2,13 @@
 // Video is driven by the audio clock: target frame = 50 + 70*t. Forward catch-up and backward seeks (restart + replay) are time-sliced.
 import { Runner, loadAssets } from './engine.js';
 import { FX, END, HZ, frameOf, fxAt, fmt, displaySize } from './timetable.js';
+import { PlayClock } from './playclock.js';
 const $ = id => document.getElementById(id);
 const cvs = $('c'), g = cvs.getContext('2d'), img = g.createImageData(320, 200), px = new Uint32Array(img.data.buffer);
 const run = new Runner(); let modBuf = null;
-let playing = false, started = false, ready = false, tBase = 0, wall0 = 0, cp = null, ac = null, muted = false, drag = false, crtOn = false, want = -1, shown = -1;
-const now = () => performance.now() / 1000;
-const cur = () => playing ? Math.min(END, tBase + (now() - wall0)) : tBase;
+let playing = false, started = false, ready = false, cp = null, ac = null, muted = false, drag = false, crtOn = false, want = -1, shown = -1;
+const clock = new PlayClock();         // tied to the audio clock; the module is put where the picture is, to the sample
+const cur = () => Math.min(END, clock.read());
 
 // ---- CRT post effect (WebGL, crt.frag); falls back to nothing if WebGL is missing
 const crt = $('crt'); let gl = null, tex = null;
@@ -38,8 +39,8 @@ async function initAudio() {
   ac = new AudioContext(); cp = new ChiptuneJsPlayer({ context: ac, repeatCount: 0, interpolationFilter: 8 });
   cp.gain.connect(ac.destination);
   await new Promise(r => cp.onInitialized(r));
-  cp.onProgress(m => { if (playing && Math.abs(m.pos - cur()) > 0.25) { tBase = m.pos; wall0 = now(); } });
-  cp.play(modBuf.slice(0));
+  cp.play(modBuf.slice(0)); cp.pause();  // silent until clock.start()
+  clock.attach(ac, cp); await clock.wake();
 }
 function layout() {
   const fs = !!document.fullscreenElement, W = innerWidth, H = innerHeight;
@@ -49,14 +50,14 @@ function layout() {
 addEventListener('resize', layout); document.addEventListener('fullscreenchange', layout); layout();
 const sync = () => { $('pp').textContent = playing ? 'Pause' : 'Play'; };
 async function play() {
-  if (!ready) return;
-  if (!started) { started = true; $('go').remove(); await initAudio().catch(e => console.error(e)); tBase = 0; }
-  else if (cp) cp.unpause();
-  if (tBase >= END - 0.05) seek(0);
-  playing = true; wall0 = now(); ac && ac.resume(); sync();
+  if (!ready || playing) return;
+  if (!started) { started = true; $('go').remove(); await initAudio().catch(e => console.error(e)); }   // keeps a seek made before the first Play
+  if (playing) return clock.start();     // pressed twice while the sound was starting
+  if (cur() >= END - 0.05) seek(0);
+  playing = true; clock.start(); ac && ac.resume(); sync();
 }
-function pause() { if (!playing) return; tBase = cur(); playing = false; cp && cp.pause(); sync(); }
-function seek(t) { t = Math.max(0, Math.min(END, t)); tBase = t; wall0 = now(); cp && cp.setPos(t); want = frameOf(t); }
+function pause() { if (!playing) return; playing = false; clock.stop(); clock.seek(cur()); sync(); }
+function seek(t) { t = Math.max(0, Math.min(END, t)); clock.seek(t); want = frameOf(t); }
 const toggle = () => playing ? pause() : play();
 $('pp').onclick = toggle; $('go').onclick = () => play();
 $('b10').onclick = () => seek(cur() - 10); $('f10').onclick = () => seek(cur() + 10);
@@ -78,7 +79,7 @@ function loop() {
     while (run.frame < want && performance.now() - t0 < 12 && run.step());
   }
   if (run.frame !== shown && run.frame >= 0) { shown = run.frame; present(); }
-  if (playing && t >= END) { playing = false; tBase = END; sync(); }
+  if (playing && t >= END) pause();
   if (playing && cp && !muted) cp.setVol(Math.max(0, Math.min(1, (END - t) / 1.8)));   // the original fades the picture to black at the end: fade the sound with it
   if (!drag) sk.value = Math.round(t * 10);
   $('tm').textContent = fmt(t) + ' / ' + fmt(END);
