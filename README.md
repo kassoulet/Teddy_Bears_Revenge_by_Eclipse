@@ -27,7 +27,15 @@ Keys: Space play/pause, Left/Right seek 5 s (Shift 10 s), Up/Down previous/next 
 ## How it is built
 
 `web/demo.js` is one JavaScript generator that mirrors `teddy.asm`. Every `yield` is one `Wait_Vbl` of the original. The demo is a deterministic state machine advanced once per vsync (70 Hz); the order/row of the module comes from a libopenmpt timeline (`web/timeline.js`, `tools/mk_timeline.py`), as the original reads it from the player.
-Seeking backwards restarts the generator and replays it (the whole demo takes about 2 s of CPU), time-sliced so the page stays responsive.
+Seeking backwards restarts the generator and replays it, time-sliced so the page stays responsive.
+Since 2026-12-28 the frames on the way to a jump's target are only counted, not drawn, except the last three (a picture is the page drawn one frame earlier). One thing is still drawn on the way: the parts of the 3D bears that fall more than 30 lines outside the page. The original never clears those lines, and they show later when the picture shakes. The picture also stands still until the new one is made, where it used to flash through the frames in between.
+
+| jump to (part of the length), in Firefox | 0.95 | 0.6 (backwards) | 0.3 (backwards) | 0.97 |
+|---|---|---|---|---|
+| before | 2.85 s | 2.21 s | 1.32 s | 1.84 s |
+| now | 0.44 s | 0.40 s | 0.21 s | 0.23 s |
+
+One run each, headless, paused, one jump after the other in this order, load 1.5 and 1.6. From the first to the last frame in node: about 1.8 s of drawing before, 0.25 s now. `node tools/jumptest.mjs`: every one of the 7418 frames, reached after 8 left out and 3 drawn, and 200 jumps, a third of them redirected on the way, equal a run that draws everything (picture and palette).
 
 | Effect | Frames | Source | JS |
 |---|---|---|---|
@@ -80,7 +88,7 @@ libopenmpt goes to the next row when it is sent to a time, so after a jump the m
 
 Measured with `node tools/musictest.mjs` (headless, muted): the samples the player really puts out are recorded in the page, found again in an uninterrupted rendering of the module, and compared with the picture's time at every refresh; one run each. It fails on the old player (`WEB=DIR` serves another copy). The pictures at the 9 jump times are the same as before (`--pictures`). Not checked: the delay of the sound card and the screen, 44.1 kHz, Chrome, the sound by ear.
 
-The figures compare the music with the time the player wants a picture for. After a jump the state machine is run up to that picture (up to 12 ms of work per refresh), and until it has caught up the picture shown is older; that is as before and was not measured. New pictures per second in Firefox at 60 refreshes per second: 59.6 before, 59.9 now. The table is one run; earlier ones the same day, with other programs running, had a largest value of +6.6 and +6.0 and +5.6 ms.
+The figures compare the music with the time the player wants a picture for. After a jump the state machine is run up to that picture (up to 12 ms of work per refresh, 40 ms in a jump since 2026-12-28), and until it has caught up the picture shown is older; that is as before and was not measured. New pictures per second in Firefox at 60 refreshes per second: 59.6 before, 59.9 now. The table is one run; earlier ones the same day, with other programs running, had a largest value of +6.6 and +6.0 and +5.6 ms.
 
 ## Layout
 
@@ -97,6 +105,7 @@ Refresh assets from the oracle: `DUMPF=5 python3 re/oracle.py 6 /some/scratch/di
 ## Tests
 
 - `node tools/difftest.mjs` : frame-by-frame diff against the golden frames (0 differing).
+- `node tools/jumptest.mjs [OTHER/web]` : jumps against a run that draws every frame (of another copy of `web/` if given).
 - `node tools/musictest.mjs` : headless Firefox, music against picture.
 - `node tools/uitest.mjs` : headless Chrome UI test (play gating, play/pause, seek by slider/API/buttons/keys, every effect renders, backward seek determinism, CRT toggle, no page exceptions).
 

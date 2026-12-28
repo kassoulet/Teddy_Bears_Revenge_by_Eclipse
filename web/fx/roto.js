@@ -37,6 +37,7 @@ function introText() {
   }
 }
 function doRoto() {
+  if (M.quiet) return;
   const R = 0x66 + 60, m = M.mem, tex = S.tex;
   let b = S.angle & 0x7FF;
   const v1x = Math.imul(CoSinus[b], R) >> 10, v1y = Math.imul(Sinus[b], R) >> 10;

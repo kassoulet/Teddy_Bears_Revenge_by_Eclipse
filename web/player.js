@@ -1,5 +1,5 @@
 // player.js - shell: the ported demo (engine.js) drawn on a 320x200 canvas shown 4:3, music via libopenmpt (chiptune3), pause + seek, effect jump, optional CRT filter.
-// Video is driven by the audio clock: target frame = 50 + 70*t. Forward catch-up and backward seeks (restart + replay) are time-sliced.
+// Video is driven by the audio clock: target frame = 50 + 70*t. Jumps (forward, or restart and forward) are time-sliced; the picture stands until the new one is made.
 import { Runner, loadAssets } from './engine.js';
 import { FX, END, HZ, frameOf, fxAt, fmt, displaySize } from './timetable.js';
 import { PlayClock } from './playclock.js';
@@ -74,11 +74,10 @@ addEventListener('keydown', e => {
 });
 function loop() {
   const t = cur(); if (playing) want = frameOf(t);
-  if (want >= 0 && want !== run.frame) {            // time-sliced: at most ~12 ms of stepping per animation frame
-    const t0 = performance.now(); if (want < run.frame) run.restart();
-    while (run.frame < want && performance.now() - t0 < 12 && run.step());
+  if (want >= 0 && (want !== run.frame || !run.right)) {            // time-sliced: at most ~12 ms of stepping per animation frame, 40 in a jump
+    run.goTo(want, performance.now() + (want - run.frame > 70 || want < run.frame ? 40 : 12));
   }
-  if (run.frame !== shown && run.frame >= 0) { shown = run.frame; present(); }
+  if (run.frame !== shown && run.frame >= 0 && run.right) { shown = run.frame; present(); }
   if (playing && t >= END) pause();
   if (playing && cp && !muted) cp.setVol(Math.max(0, Math.min(1, (END - t) / 1.8)));   // the original fades the picture to black at the end: fade the sound with it
   if (!drag) sk.value = Math.round(t * 10);

@@ -26,6 +26,7 @@ function makeTable() {                                                        //
   }
 }
 function draw() {
+  if (M.quiet) return;
   makeTable();
   const m = M.mem, t = S.tex, T = S.table, c = S.cir;
   for (let y = 0, k = 0, o = HP; y < 100; y++, o += 320) for (let x = 0; x < 160; x++, k++, o += 2) {

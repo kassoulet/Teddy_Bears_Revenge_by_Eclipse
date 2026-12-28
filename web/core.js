@@ -20,6 +20,7 @@ export const CoSinus = Sinus.subarray(512);
 export const HP = 320 * 200;                            // offset of the hidden page inside mem
 export const M = {
   mem: new Uint8Array(320 * 240 + 320 * 400), vram: new Uint8Array(64000), pal: new Uint8Array(768),
+  quiet: false,                                         // this frame will not be shown (engine.js): count, but draw nothing
   vbl: 0, kplay: null, updateTimer: null, setSport: 0, listSport: 0, amplitude: 20, exit: false,
   info() {                                              // Get_Info: [order, pattern, row] from the libopenmpt timeline
     if (M.kplay === null) return [0, 0, 0];
@@ -33,6 +34,7 @@ export const M = {
 };
 // Screen_Swap: clear the 30 margin lines, copy the hidden page to VRAM (with the "sport" vertical shake)
 export function screenSwap() {
+  if (M.quiet) return;
   const mem = M.mem; mem.fill(0, HP - 320 * 30, HP); mem.fill(0, HP + 64000, HP + 64000 + 320 * 30);
   let off = 0;
   if (M.setSport === 1) off = ((Math.imul(M.amplitude, Sinus[M.listSport & 0x7FF]) >> 9) << 6) * 5;
@@ -52,7 +54,7 @@ export function* waitVbl() {
 // font blitter (Display_Carac_Or): 12x9 cell of TBR-FONT or-ed into the hidden page
 const CARAC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ.!?/\\+-=0123456789\x10\x11',@: ";
 export function drawCaracOr(ch, dst) {                  // dst = offset in M.mem
-  if (ch === 0x20) return;
+  if (ch === 0x20 || M.quiet) return;
   const k = CARAC.indexOf(String.fromCharCode(ch)); const f = A['TBR-FONT.RAW'];
   let s = (1 + 11 * Math.floor(k / 17)) * 320 + 1 + 11 * (k % 17);
   for (let y = 0; y < 9; y++, s += 320, dst += 320) for (let x = 0; x < 12; x++) M.mem[dst + x] |= f[s + x];

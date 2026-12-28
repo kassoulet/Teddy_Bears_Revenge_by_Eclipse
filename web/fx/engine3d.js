@@ -127,6 +127,11 @@ function quickSort(first, last) {
   }
 }
 // object_3d: transform + cull every object of the list, sort, draw back to front
+// The picture shakes by up to 40 lines, screenSwap clears 30 above and below the page, and tall faces write further: what they leave there stays, and shows in a later shake.
+// So a frame that is not shown (M.quiet) draws those far lines all the same.
+const far = o => o < HP - 9600 || o >= HP + 73600;
+// none of the rows from y1 to y3 (200 = top of the page) is a far one, also when fillGlenz adds rows below: nothing to draw in a frame that is not shown
+const near = (y1, y3) => s16(y1) >= 170 && s16(y3) <= 414;
 export function object3d() {
   G.nbFaces = 0;
   for (const o of G.listObject) {
@@ -160,7 +165,8 @@ function glenzRows(r, c, d, rows, ebp, col, clip) {
   const m = M.mem; const [c1, c2] = rot(c >>> 0, d >>> 0);
   for (; rows > 0; rows--, ebp += 320) {
     const si = r.esi & 0xFFFF, bx = r.ebx & 0xFFFF;
-    if (!clip) {
+    if (M.quiet && !far(ebp)) ;
+    else if (!clip) {
       const w = s16(bx - si);
       glenzSpan(m, si + ebp, w, col);
     } else if (s16(si) <= MAX_X && s16(bx) >= 0) {
@@ -190,6 +196,7 @@ export function fillGlenz(f) {
   const d31 = (c - a) | 0, dy31 = u16(d31); const cX31 = idiv(d31, dy31);
   const d32 = (c - b) | 0, dy32 = u16(d32); if (dy32) FG.x32 = idiv(d32, dy32);
   const d21 = (b - a) | 0, dy21 = u16(d21);
+  if (M.quiet && near(y1, y3)) return;
   const r = { esi: 0, ebx: 0 };
   if (dy21 === 0) {                                                // flat top
     let dx = s16(d31); r.esi = ((u16(x1) | (y2 << 16)) >>> 0); r.ebx = ((u16(x2) | (y3 << 16)) >>> 0);
@@ -257,6 +264,7 @@ function fillMapping2(a, b, c, m1, m2, m3, env) {
     const w = s16(x2 - x1); if (w === 0) return;
     const xq = idiv16(s16(X(m2) - X(m1)), w), yq = idiv16(s16(Y(m2) - Y(m1)), w);
     FM.constMap = ((xq << 16) | u16(yq)) | 0;
+    if (M.quiet && near(a, c)) return;
     st.M1 = rol16(st.M1);
     const row = rowAddr(u16(a)); drawMapping(st, FM.x31, FM.x32, u16(FM.cmY31) | (u16(FM.cmX31) << 16), s16(d31), row, env, clip);
     return;
@@ -273,6 +281,7 @@ function fillMapping2(a, b, c, m1, m2, m3, env) {
     const xc = idiv16(xa, cx), yc = idiv16(ya, cx);
     FM.constMap = ((xc << 16) | u16(yc)) | 0;
   }
+  if (M.quiet && near(a, c)) return;                                // the steps (FM) are set: a later face may use them
   st.y2 = a; st.M1 = rol16(st.M1);
   let c1 = FM.x21, c2 = FM.x31, cm = u16(FM.cmY21) | (u16(FM.cmX21) << 16);
   if (c1 > c2) { cm = u16(FM.cmY31) | (u16(FM.cmX31) << 16); const tt = c1; c1 = c2; c2 = tt; }
@@ -302,7 +311,7 @@ function drawMapping(st, c1, c2, cm, rows, ebp, env, clip) {
         w = s16(ax - di); ok = w > 0;
       }
     }
-    if (ok) {
+    if (ok && (!M.quiet || far(ebp))) {
       let o = di + ebp, al = w & 255 || 256;
       edx |= 0;
       do { m[o++] = env[(((edx >> 8) & 0xFF) << 8) | ((edx >>> 24) & 0xFF)]; edx = (edx + K) | 0; } while (--al);

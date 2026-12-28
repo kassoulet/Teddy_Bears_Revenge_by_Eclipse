@@ -9,11 +9,12 @@ export function reset() {
 }
 export const snow = () => S;
 export function clearHiddenPageNeige() {                                // copy a snow page (326*200 bytes) onto the hidden page, 3 lines above it
-  const o = S.neige * 64000; M.mem.set(S.snow.subarray(o, o + 326 * 200), HP - 960); S.neige = (S.neige + 1) & 3;
+  const o = S.neige * 64000; if (!M.quiet) M.mem.set(S.snow.subarray(o, o + 326 * 200), HP - 960); S.neige = (S.neige + 1) & 3;
 }
 const Z1 = new Int32Array(320), Z2 = new Int32Array(320);
 const TY = k => 160 + 320 * (k + 100);                                  // Tbl_Y: image row offset, centred on column 160
 function zoom() {
+  if (M.quiet) return;
   for (let i = 0, a = -160; i < 320; i++, a++) { Z1[i] = Math.imul(a, S.f1) >> 7; Z2[i] = Math.imul(a, S.f2) >> 7; }
   const m = M.mem, i1 = S.img1, i2 = S.img2;
   for (let r = 0, o = HP; r < 200; r++) {

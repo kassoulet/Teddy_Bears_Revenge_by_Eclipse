@@ -46,6 +46,7 @@ function clip(x1, y1, x2, y2) {                                                 
   }
 }
 function line(x1, y1, x2, y2, col) {
+  if (M.quiet) return;
   const m = M.mem;
   if (!(x1 > MINX && x1 < MAXX && y1 > MINY && y1 < MAXY && x2 > MINX && x2 < MAXX && y2 > MINY && y2 < MAXY)) {
     if (!clip(x1, y1, x2, y2)) return;

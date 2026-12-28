@@ -19,6 +19,7 @@ export function reset() {
   S.nHoles = n; S.compt = 0; S.compt2 = 0; S.sin = 0x12345678;
 }
 function tube() {
+  if (M.quiet) { S.sin = (S.sin + 14) | 0; return; }
   const pic = S.pic, map = S.map, m = M.mem, d11 = S.compt & 0x3F3F, d1 = (S.compt2 & 0x3F3F) + 128;
   for (let k = 0, o = HP; k < 32000; k++, o += 2) {
     let v = map[2 * k + 1], e = (((v >>> 6) + S.sin) & 0x7FF);
@@ -30,10 +31,10 @@ function tube() {
   }
   S.sin = (S.sin + 14) | 0;
 }
-function eraseTrou() { for (let b = S.nHoles; b !== 0; b--) M.mem[HP + S.holes[b]] = 144; }   // starts one past the list (a zero entry) and skips entry 0, as the asm does
+function eraseTrou() { if (!M.quiet) for (let b = S.nHoles; b !== 0; b--) M.mem[HP + S.holes[b]] = 144; }   // starts one past the list (a zero entry) and skips entry 0, as the asm does
 export function* prgTunnel() {
   M.setPal(A['tunnel.pal']);
   M.updateTimer = () => { S.compt = (S.compt - 256) & 0xFFFF; S.compt2 = (S.compt2 + 512) & 0xFFFF; };
-  do { screenSwap(); M.mem.fill(0, HP - 960, HP - 960 + 326 * 200); tube(); eraseTrou(); yield* waitVbl(); } while (M.ax() < 0x1A00);
+  do { screenSwap(); if (!M.quiet) M.mem.fill(0, HP - 960, HP - 960 + 326 * 200); tube(); eraseTrou(); yield* waitVbl(); } while (M.ax() < 0x1A00);
   M.updateTimer = null;
 }
